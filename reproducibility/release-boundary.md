@@ -22,3 +22,8 @@ challenge environment. Public tests therefore validate the released components:
 source integrity, protocol behavior, worker topology, deterministic asset
 generation, and the native geometry primitive. Official hidden-evaluation results
 are represented by the organizer-issued result records transcribed under `results/`.
+
+`benchmark/` supplies its own checker in place of the organizer `utils` module, so the
+released solver can be run end to
+end on generated yards. That checker was written independently for this repository. It
+is not the organizer checker, and passing it says nothing about official validity.

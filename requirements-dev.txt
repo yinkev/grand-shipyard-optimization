@@ -1,6 +1,7 @@
 pytest==9.0.3
 numpy>=2.0
 scipy>=1.14
+shapely>=2.0
 ortools>=9.10
 threadpoolctl>=3.5
 pybind11>=2.13

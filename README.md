@@ -1,134 +1,109 @@
-# Don't Block Your Own Exit
+# Grand shipyard optimization
 
-**Engineering a Reliable Anytime Solver for the OGC 2026 Grand Shipyard Challenge**
+![The same shipyard run by two solvers. The simple one finishes 128 days late, this repo's solver 77.](figures/two-plans.gif)
 
-The OGC 2026 Grand Shipyard challenge combines irregular multilayer packing,
-temporal scheduling, bay assignment, weighted tardiness, workload balance, bay
-preferences, and directional crane precedence under an approximately 60-second,
-four-core execution limit. I developed a **final solver** that treats those
-constraints as one coupled space-time realization problem rather than scheduling
-first and repairing geometry afterward.
+Ship blocks arrive at a yard, get built, and leave. They have odd shapes, they overhang each other, and the crane can only lift one straight up. Put a block in the wrong place and another one behind it ships late. Above, both sides have the same 110 blocks and the same due dates. Red means late.
 
-The system selects one of two validated four-core topologies, runs complementary
-current-instance search workers, publishes only complete candidates through an
-atomic incumbent protocol, and returns only a solution accepted by the organizer
-checker. Across ten chronological organizer evaluations on the same six hidden
-evaluation cells, all **60/60 outputs were feasible**. The row-level history and
-its descriptive, non-score aggregates are presented below rather than treated as
-headline performance metrics.
+This repo has two things:
 
-**[Read the 13-page technical retrospective](report/technical-retrospective.pdf)**
+- **A solver.** I built it for the OGC 2026 Grand Shipyard Challenge by directing AI agents. The organizers ran ten versions on the same six hidden problems, and **60/60** answers were valid.
+- **[A benchmark](benchmark/RULES.md).** It makes as many new shipyards as you want, checks every rule, and scores any solver against this one.
 
-![Final solver architecture](figures/architecture.svg)
-
-## Why the problem is coupled
-
-A temporally attractive calendar may be impossible to place. A collision-free
-layout may fail once residence intervals overlap. A schedule and layout that are
-individually valid may still violate crane reachability or same-day precedence.
-The final architecture therefore coordinates:
-
-- temporal assignment and ENTRY/EXIT residence;
-- bay, orientation, and anchor selection;
-- crane-aware operation order;
-- objective-aware construction and joint repair;
-- deadline reserves, fallback, checking, and process cleanup.
-
-## Technical contributions
-
-- **Regime-gated multicore portfolio:** a lower-pressure topology protects a
-  two-core feasible path, while a high-pressure topology allocates one CPU to each
-  of four complementary current-run workers.
-- **Checker-gated incumbent protocol:** atomic publication, strict-improvement
-  replacement, corrupt-record rejection, and parent-level organizer-checker
-  validation.
-- **Joint space-time repair:** coherent block neighborhoods, concrete residency
-  alternatives, bounded exact selection, and a protected best-valid return state.
-- **Native geometry kernel:** C++17/pybind11 bit-packed anchor-feasibility mapping
-  with Python fallback and randomized NumPy-equivalence tests.
-- **Evidence-governed iteration:** frozen identities, paired controls, persisted
-  replay, opportunity-first mechanism gates, explicit rollback, and retained
-  negative results.
-
-## Official evaluation history
-
-The evaluation sequence below uses chronological labels created by this
-retrospective; they are not organizer-assigned submission identifiers.
-
-| Record | Value |
-|---|---|
-| Evaluated solver versions | 10 |
-| Hidden outputs | 60 |
-| Feasible outputs | **60/60** |
-| First descriptive raw sum | 91,216,059 |
-| Final descriptive raw sum | 65,387,303 |
-| Descriptive reduction | **28.316%** |
-
-The corrected row-level history is in
-[`results/official-evaluation-history.csv`](results/official-evaluation-history.csv).
-Beginning with public v1.1, all ten rows are rebuilt from the direct organizer
-result emails retained in the private evidence archive. Public v1.0 contained an
-unsupported intermediate history; its final vector and first-to-final summary were
-correct. The current release carries the corrected history forward.
-
-![Official evaluation history](figures/submission-progression.svg)
-
-## Research and validation
-
-A structured research program recorded 49 separately reviewed investigations:
-27 bounded-test recommendations, 13 closures, and 9 deferrals. In the formal
-workflow, one investigation bound one question to a specialist response,
-provenance, and a separate review record. Six selected opportunity-first gates
-reached terminal kills because their required event or action coverage was absent
-or below the frozen threshold.
-
-![Research gate](figures/research-funnel.svg)
-
-See
-[`methodology/research-and-validation-process.md`](methodology/research-and-validation-process.md)
-for the workflow and its terminal-sprint latency boundary.
-
-## Source and reproducibility
-
-```text
-solver/final-release/   final submitted Python source
-solver/native-kernel/   C++17/pybind11 geometry-kernel source
-results/                corrected official evaluation history
-figures/                deterministic report figures
-reproducibility/         source manifest and release boundary
-report/                  Markdown source, references, and PDF
-```
-
-The seven Python files under `solver/final-release/` are byte-identical to the
-submitted source members. The native-kernel source builds and is behaviorally
-tested. This public release contains participant-authored source and documentation;
-organizer-owned challenge materials and the private competition package are not
-redistributed. Exact private artifact identities remain recorded in
-[`reproducibility/source-manifest.json`](reproducibility/source-manifest.json).
+## Try to beat it
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-dev.txt
-python solver/native-kernel/setup.py build_ext --inplace
-pytest -q
+python benchmark/run.py --solver mine/solver.py --seeds 1-3
 ```
 
-## Contribution boundary
+Lower is better. You get 60 seconds and four CPU cores per yard, and one broken rule makes the whole answer invalid.
 
-Kevin Yin owned the decomposition, architectural direction, research questions,
-experiment and promotion gates, evidence interpretation, package-selection and
-submission decisions, stop decision, and final claim boundary.
+| Yard | Blocks | Simple solver | **This repo** | Days late |
+| --- | ---: | ---: | ---: | ---: |
+| small-1 | 40 | 536 | **30** | 4 → 0 |
+| small-2 | 40 | 3,374 | **2,080** | 31 → 16 |
+| small-3 | 40 | 1,530 | **227** | 11 → 0 |
+| medium-1 | 110 | 8,588 | **6,170** | 76 → 54 |
+| medium-2 | 110 | 14,166 | **8,850** | 128 → 77 |
+| medium-3 | 110 | 10,711 | **7,140** | 98 → 64 |
+| large-1 | 260 | 63,643 | **58,081** | 606 → 552 |
+| large-2 | 260 | 101,087 | **90,259** | 982 → 874 |
+| large-3 | 260 | 35,224 | **24,787** | 325 → 219 |
 
-**AI-assisted** systems were used throughout literature synthesis, implementation,
-testing, experiment execution, adversarial review, evidence processing, and
-documentation. Responsibility is stated at the decision and process level rather
-than reduced to line-by-line authorship percentages. Model agreement was never
-treated as empirical validation; frozen artifacts, checker results, measured runs,
-and Kevin Yin's promotion and submission decisions remained the governing evidence.
+I don't know how low these can go.
 
-## Exact provenance
+**Want an AI agent to try?** [TASK.md](benchmark/TASK.md) is a prompt you can paste into Codex. The agent tunes on any yards it likes, writes down the score it expects, and then gets graded on yards it has never seen.
 
-The private development identifier of the final solver is `Candidate 23`, frozen at
-commit `731b3ca9a59c898f4b097e95b75f43336ccb55ee`. That internal identifier is kept
-for traceability rather than used as the public name of the system.
+<details>
+<summary>How these scores were measured</summary>
+
+The simple solver places blocks in due-date order at the first free spot, and takes 1 to 5 seconds. This repo's solver was built for four cores. I measured it on a two-core machine, with its four workers sharing the cores for 120 seconds instead of 60. Scores can change between runs and machines, so grade both solvers on the same computer. With only two cores, this repo's solver uses a weaker mode and can lose to the simple one on large yards.
+
+The benchmark is my own version of the problem. It uses none of the organizers' files, and its scores can't be compared with official ones.
+</details>
+
+## What looked right and wasn't
+
+The useful part of this project was finding out which good-looking results were false.
+
+| It looked like | What was true | How I found out |
+| --- | --- | --- |
+| A schedule with very few late days | The blocks couldn't physically be placed that way | Rebuilding the whole plan, crane moves included |
+| An early-entry idea that worked | The result couldn't be reproduced from its saved files | Requiring a save, a reload and a fresh check |
+| A version that did well on the practice problems | It got worse on three of the six hidden ones | The organizers' evaluation |
+| Faster geometry code | Several speedups never led to a better answer | Judging whole runs, not the function alone |
+| A fourth worker | It took CPU time from the one that mattered | Comparing under the same time limit |
+
+## How the solver works
+
+It looks at how crowded the yard is, then runs several different searches at once. Each one saves a plan only if it is complete and better than the last. The **final solver** returns the best plan that passes the checker. It holds back some time at the end so a late failure can't cost it a good plan.
+
+| Yard | Searches running at once |
+| --- | --- |
+| Under 250 blocks, or not crowded | One on two cores that keeps a valid plan at all times, one that plans dates first, one that repairs dates and positions together |
+| 250 blocks or more, and crowded | Four on one core each: a direct builder, dates first, repair, and one that moves groups of blocks in space and time |
+
+**[Read the 13-page report](report/technical-retrospective.pdf)** for the full design, the experiments, and what failed.
+
+## Official results
+
+| Measure | Result |
+| --- | --- |
+| Versions evaluated | 10 |
+| Valid answers on hidden problems | **60/60** |
+| Sum of the six raw scores, first version | 91,216,059 |
+| Sum of the six raw scores, last version | 65,387,303 (28.3% lower) |
+
+Valid means no rule was broken. It doesn't mean optimal, and the sum isn't the competition's own score. Every row is in [`results/official-evaluation-history.csv`](results/official-evaluation-history.csv), copied from the organizers' result emails.
+
+## Set it up
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cd solver/native-kernel
+python setup.py build_ext --inplace
+python setup.py build_ext --build-lib ../build
+cd ../..
+pytest -q
+python benchmark/run.py --size small --seeds 1
+```
+
+The `setup.py` lines compile the C++ geometry code. The solver also runs without it, but slower.
+
+| Folder | What's in it |
+| --- | --- |
+| `benchmark/` | Yard generator, checker, simple solver, scores, rules |
+| `solver/final-release/` | The Python source I submitted, unchanged |
+| `solver/native-kernel/` | The C++ geometry code |
+| `report/` | The report and its sources |
+| `results/` | Official results |
+| `methodology/` | [How experiments were run and reviewed](methodology/research-and-validation-process.md) |
+| `reproducibility/` | File hashes and [what isn't published](reproducibility/release-boundary.md) |
+
+## Who did what
+
+I chose how to break the problem down, which ideas to test, what counted as proof, what to submit, and when to stop. The work was heavily **AI-assisted**: agents did much of the reading, coding, testing, reviewing and writing. Agents agreeing with each other never counted as evidence. The checker and the measured runs did.
+
+The final solver is `Candidate 23` in my private history, frozen at commit `731b3ca9a59c898f4b097e95b75f43336ccb55ee`.
+
+Kevin Yin. Code is Apache 2.0. The report, figures and tables are CC BY 4.0.

@@ -2,7 +2,7 @@
 
 Copyright 2026 Kevin Yin.
 
-The source under `solver/` is released under the Apache License 2.0. The report,
+The source under `solver/` and `benchmark/` is released under the Apache License 2.0. The report,
 figures, methodology text, and result tables are released under Creative Commons
 Attribution 4.0 International (`LICENSE-DOCS`).
 
@@ -14,6 +14,11 @@ in the private evidence archive.
 The solver expects the organizer-provided `utils` module when executed in the
 competition environment. NumPy, SciPy, OR-Tools, threadpoolctl, pybind11,
 setuptools, and other external dependencies retain their own licenses.
+
+The files under `benchmark/` are an independent version of the problem, written from
+the public description in the report. They contain no organizer code, instances or
+checker, are not affiliated with or endorsed by the organizers, and produce scores
+that cannot be compared with official results.
 
 AI systems materially assisted literature synthesis, implementation, testing,
 adversarial review, and documentation. Kevin Yin retained responsibility for
